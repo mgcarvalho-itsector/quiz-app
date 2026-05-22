@@ -1,0 +1,145 @@
+@page "/quiz/{Id:int}"
+@inject IQuizService QuizService
+
+<PageTitle>QuizMaster | Quiz Details</PageTitle>
+
+@if (quiz is null)
+{
+    <section class="detail-card">
+        <h1>Quiz not found</h1>
+        <p>We couldn't find the quiz you're looking for.</p>
+        <a class="detail-link" href="/">Back to home</a>
+    </section>
+}
+else
+{
+    <section class="detail-page">
+        <div class="detail-card">
+            <span class="detail-badge">@quiz.Category</span>
+            <h1>@quiz.Title</h1>
+            <p class="detail-copy">@quiz.Description</p>
+
+            <dl class="detail-stats">
+                <div>
+                    <dt>Questions</dt>
+                    <dd>@quiz.Questions.Count</dd>
+                </div>
+                <div>
+                    <dt>Total points</dt>
+                    <dd>@quiz.Questions.Sum(question => question.Points)</dd>
+                </div>
+                <div>
+                    <dt>Status</dt>
+                    <dd>@(quiz.IsPublished ? "Published" : "Draft")</dd>
+                </div>
+            </dl>
+
+            <div class="detail-actions">
+                <a class="detail-button" href="/quiz/play/@quiz.Id">Start Quiz</a>
+                <a class="detail-link" href="/quiz/@quiz.Id/leaderboard">View Leaderboard</a>
+                <a class="detail-link" href="/quiz/edit/@quiz.Id">Edit Quiz</a>
+            </div>
+        </div>
+    </section>
+}
+
+<style>
+    .detail-page,
+    .detail-card {
+        display: grid;
+        gap: 1.25rem;
+    }
+
+    .detail-card {
+        padding: 2rem;
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: 1.25rem;
+        box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+    }
+
+    .detail-card h1 {
+        margin: 0;
+        font-size: clamp(2rem, 4vw, 2.8rem);
+    }
+
+    .detail-copy {
+        margin: 0;
+        max-width: 46rem;
+        color: #cbd5e1;
+        line-height: 1.7;
+    }
+
+    .detail-badge {
+        justify-self: start;
+        padding: 0.35rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(59, 130, 246, 0.18);
+        color: #bfdbfe;
+        font-weight: 700;
+        font-size: 0.85rem;
+    }
+
+    .detail-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1rem;
+        margin: 0;
+    }
+
+    .detail-stats div {
+        padding: 1rem;
+        border-radius: 1rem;
+        background: rgba(30, 41, 59, 0.92);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .detail-stats dt {
+        color: #94a3b8;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .detail-stats dd {
+        margin: 0.4rem 0 0;
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+
+    .detail-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: center;
+    }
+
+    .detail-button,
+    .detail-link {
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .detail-button {
+        padding: 0.9rem 1.35rem;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #2563eb, #7c3aed);
+        color: white;
+    }
+
+    .detail-link {
+        color: #bfdbfe;
+    }
+</style>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Quiz? quiz;
+
+    protected override async Task OnInitializedAsync()
+    {
+        quiz = await QuizService.GetQuizByIdAsync(Id);
+    }
+}

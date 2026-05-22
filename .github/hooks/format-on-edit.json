@@ -1,0 +1,3 @@
+{
+  "postToolUse": "dotnet format --verbosity quiet"
+}

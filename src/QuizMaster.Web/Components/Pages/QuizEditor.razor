@@ -1,0 +1,525 @@
+@page "/quiz/edit"
+@page "/quiz/edit/{Id:int}"
+@rendermode InteractiveServer
+@inject IQuizService QuizService
+@inject NavigationManager NavigationManager
+
+<PageTitle>QuizMaster | Quiz Editor</PageTitle>
+
+@if (isLoading)
+{
+    <section class="editor-card">
+        <h1>Loading quiz editor...</h1>
+    </section>
+}
+else
+{
+    <section class="editor-page">
+        <div class="editor-card">
+            <div class="editor-header">
+                <div>
+                    <p class="editor-eyebrow">Quiz builder</p>
+                    <h1>@(Id is int ? "Edit Quiz" : "Create Quiz")</h1>
+                </div>
+                <a class="editor-link" href="/">Back to home</a>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <div class="editor-alert">@errorMessage</div>
+            }
+
+            <EditForm Model="quizModel" OnSubmit="SaveAsync">
+                <div class="editor-grid">
+                    <label>
+                        <span>Title</span>
+                        <InputText @bind-Value="quizModel.Title" />
+                    </label>
+                    <label>
+                        <span>Category</span>
+                        <InputText @bind-Value="quizModel.Category" />
+                    </label>
+                </div>
+
+                <label class="editor-block">
+                    <span>Description</span>
+                    <InputTextArea @bind-Value="quizModel.Description" />
+                </label>
+
+                <label class="editor-toggle">
+                    <InputCheckbox @bind-Value="quizModel.IsPublished" />
+                    <span>Published</span>
+                </label>
+
+                <div class="questions-header">
+                    <h2>Questions</h2>
+                    <button class="secondary-button" type="button" @onclick="AddQuestion">Add Question</button>
+                </div>
+
+                <div class="question-list">
+                    @foreach (var question in quizModel.Questions)
+                    {
+                        <article class="question-card">
+                            <div class="question-header">
+                                <h3>Question @question.Order</h3>
+                                <button class="danger-button" type="button" @onclick="() => RemoveQuestion(question)">Remove</button>
+                            </div>
+
+                            <label class="editor-block">
+                                <span>Question text</span>
+                                <InputTextArea @bind-Value="question.Text" />
+                            </label>
+
+                            <div class="editor-grid question-meta-grid">
+                                <label>
+                                    <span>Type</span>
+                                    <InputSelect @bind-Value="question.Type">
+                                        @foreach (var questionType in questionTypes)
+                                        {
+                                            <option value="@questionType">@questionType</option>
+                                        }
+                                    </InputSelect>
+                                </label>
+                                <label>
+                                    <span>Points</span>
+                                    <InputNumber @bind-Value="question.Points" />
+                                </label>
+                            </div>
+
+                            <div class="answers-header">
+                                <h4>Answers</h4>
+                                <button class="secondary-button" type="button" @onclick="() => AddAnswer(question)">Add Answer</button>
+                            </div>
+
+                            <div class="answer-list">
+                                @foreach (var answer in question.Answers)
+                                {
+                                    <div class="answer-row">
+                                        <label class="editor-block answer-text">
+                                            <span>Answer @answer.Order</span>
+                                            <InputText @bind-Value="answer.Text" />
+                                        </label>
+                                        <label class="answer-correct">
+                                            <input type="checkbox" checked="@answer.IsCorrect" @onchange="args => ToggleCorrectAnswer(question, answer, args)" />
+                                            <span>Correct</span>
+                                        </label>
+                                        <button class="danger-button" type="button" disabled="@(question.Answers.Count <= 2)" @onclick="() => RemoveAnswer(question, answer)">Remove</button>
+                                    </div>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+
+                <div class="editor-actions">
+                    <button class="primary-button" type="submit" disabled="@isSaving">@(isSaving ? "Saving..." : "Save Quiz")</button>
+                </div>
+            </EditForm>
+        </div>
+    </section>
+}
+
+<style>
+    .editor-page {
+        display: grid;
+    }
+
+    .editor-card,
+    .question-card {
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: 1.25rem;
+        box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+    }
+
+    .editor-card {
+        padding: 1.75rem;
+        display: grid;
+        gap: 1.5rem;
+    }
+
+    .editor-header,
+    .questions-header,
+    .question-header,
+    .answers-header,
+    .editor-actions,
+    .answer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .editor-eyebrow {
+        margin: 0;
+        color: #93c5fd;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .editor-card h1,
+    .editor-card h2,
+    .editor-card h3,
+    .editor-card h4 {
+        margin: 0.35rem 0 0;
+    }
+
+    .editor-link {
+        color: #bfdbfe;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .editor-alert {
+        padding: 0.9rem 1rem;
+        border-radius: 1rem;
+        background: rgba(220, 38, 38, 0.16);
+        border: 1px solid rgba(248, 113, 113, 0.35);
+        color: #fecaca;
+    }
+
+    .editor-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1rem;
+    }
+
+    .editor-block {
+        display: grid;
+        gap: 0.55rem;
+    }
+
+    .editor-card label span,
+    .answer-correct span {
+        color: #cbd5e1;
+        font-weight: 600;
+    }
+
+    .editor-card input,
+    .editor-card textarea,
+    .editor-card select {
+        width: 100%;
+        padding: 0.85rem 1rem;
+        border-radius: 0.9rem;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        background: rgba(15, 23, 42, 0.94);
+        color: #f8fafc;
+    }
+
+    .editor-card textarea {
+        min-height: 110px;
+        resize: vertical;
+    }
+
+    .editor-toggle,
+    .answer-correct {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+    }
+
+    .editor-toggle input,
+    .answer-correct input {
+        width: auto;
+    }
+
+    .question-list,
+    .answer-list {
+        display: grid;
+        gap: 1rem;
+    }
+
+    .question-card {
+        padding: 1.25rem;
+        display: grid;
+        gap: 1rem;
+        background: rgba(15, 23, 42, 0.55);
+    }
+
+    .answer-row {
+        align-items: end;
+        padding: 0.85rem 1rem;
+        border-radius: 1rem;
+        background: rgba(30, 41, 59, 0.92);
+    }
+
+    .answer-text {
+        flex: 1 1 320px;
+    }
+
+    .primary-button,
+    .secondary-button,
+    .danger-button {
+        border: none;
+        border-radius: 999px;
+        padding: 0.8rem 1.15rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .primary-button {
+        background: linear-gradient(135deg, #2563eb, #7c3aed);
+        color: white;
+    }
+
+    .secondary-button {
+        background: rgba(59, 130, 246, 0.16);
+        color: #dbeafe;
+    }
+
+    .danger-button {
+        background: rgba(220, 38, 38, 0.16);
+        color: #fecaca;
+    }
+
+    .danger-button:disabled,
+    .primary-button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    @@media (max-width: 640px) {
+        .answer-row {
+            align-items: stretch;
+        }
+    }
+</style>
+
+@code {
+    [Parameter]
+    public int? Id { get; set; }
+
+    private readonly QuestionType[] questionTypes = Enum.GetValues<QuestionType>();
+    private Quiz quizModel = CreateNewQuiz();
+    private bool isLoading;
+    private bool isSaving;
+    private string? errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        if (Id is int quizId)
+        {
+            var existingQuiz = await QuizService.GetQuizByIdAsync(quizId);
+            if (existingQuiz is null)
+            {
+                errorMessage = "The selected quiz could not be found.";
+                quizModel = CreateNewQuiz();
+            }
+            else
+            {
+                quizModel = existingQuiz;
+                EnsureEditorDefaults();
+            }
+        }
+        else
+        {
+            quizModel = CreateNewQuiz();
+        }
+
+        SyncOrders();
+        isLoading = false;
+    }
+
+    private async Task SaveAsync(EditContext _)
+    {
+        errorMessage = ValidateQuiz();
+        if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            return;
+        }
+
+        isSaving = true;
+        PrepareForSave();
+
+        try
+        {
+            if (Id is int)
+            {
+                await QuizService.UpdateQuizAsync(quizModel);
+            }
+            else
+            {
+                quizModel = await QuizService.CreateQuizAsync(quizModel);
+            }
+
+            NavigationManager.NavigateTo($"/quiz/{quizModel.Id}");
+        }
+        catch (Exception exception)
+        {
+            errorMessage = $"Unable to save quiz: {exception.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void AddQuestion()
+    {
+        quizModel.Questions.Add(CreateQuestion(quizModel.Questions.Count + 1));
+        SyncOrders();
+    }
+
+    private void RemoveQuestion(Question question)
+    {
+        quizModel.Questions.Remove(question);
+        SyncOrders();
+    }
+
+    private void AddAnswer(Question question)
+    {
+        question.Answers.Add(CreateAnswer(question.Answers.Count + 1));
+        SyncOrders();
+    }
+
+    private void RemoveAnswer(Question question, Answer answer)
+    {
+        if (question.Answers.Count <= 2)
+        {
+            return;
+        }
+
+        question.Answers.Remove(answer);
+        SyncOrders();
+    }
+
+    private void ToggleCorrectAnswer(Question question, Answer answer, ChangeEventArgs args)
+    {
+        var isChecked = args.Value as bool? ?? bool.TryParse(args.Value?.ToString(), out var parsed) && parsed;
+
+        if (isChecked)
+        {
+            foreach (var candidate in question.Answers)
+            {
+                candidate.IsCorrect = ReferenceEquals(candidate, answer);
+            }
+        }
+        else
+        {
+            answer.IsCorrect = false;
+        }
+    }
+
+    private void EnsureEditorDefaults()
+    {
+        if (quizModel.Questions.Count == 0)
+        {
+            quizModel.Questions.Add(CreateQuestion(1));
+            return;
+        }
+
+        foreach (var question in quizModel.Questions)
+        {
+            if (question.Answers.Count == 0)
+            {
+                question.Answers.Add(CreateAnswer(1));
+                question.Answers.Add(CreateAnswer(2));
+            }
+        }
+    }
+
+    private void PrepareForSave()
+    {
+        quizModel.Title = quizModel.Title.Trim();
+        quizModel.Description = quizModel.Description.Trim();
+        quizModel.Category = quizModel.Category.Trim();
+
+        SyncOrders();
+
+        foreach (var question in quizModel.Questions)
+        {
+            question.Text = question.Text.Trim();
+
+            foreach (var answer in question.Answers)
+            {
+                answer.Text = answer.Text.Trim();
+            }
+        }
+    }
+
+    private string? ValidateQuiz()
+    {
+        if (string.IsNullOrWhiteSpace(quizModel.Title))
+        {
+            return "Provide a title for the quiz.";
+        }
+
+        if (string.IsNullOrWhiteSpace(quizModel.Category))
+        {
+            return "Provide a category for the quiz.";
+        }
+
+        if (quizModel.Questions.Count == 0)
+        {
+            return "Add at least one question before saving.";
+        }
+
+        foreach (var question in quizModel.Questions)
+        {
+            if (string.IsNullOrWhiteSpace(question.Text))
+            {
+                return "Every question needs text.";
+            }
+
+            if (question.Points <= 0)
+            {
+                return "Question points must be greater than zero.";
+            }
+
+            if (question.Answers.Count < 2)
+            {
+                return "Each question needs at least two answers.";
+            }
+
+            if (question.Answers.Any(answer => string.IsNullOrWhiteSpace(answer.Text)))
+            {
+                return "Every answer needs text.";
+            }
+
+            if (question.Answers.Count(answer => answer.IsCorrect) != 1)
+            {
+                return "Each question must have exactly one correct answer.";
+            }
+        }
+
+        return null;
+    }
+
+    private void SyncOrders()
+    {
+        for (var questionIndex = 0; questionIndex < quizModel.Questions.Count; questionIndex++)
+        {
+            var question = quizModel.Questions[questionIndex];
+            question.Order = questionIndex + 1;
+
+            for (var answerIndex = 0; answerIndex < question.Answers.Count; answerIndex++)
+            {
+                question.Answers[answerIndex].Order = answerIndex + 1;
+            }
+        }
+    }
+
+    private static Quiz CreateNewQuiz() => new()
+    {
+        Questions = [CreateQuestion(1)]
+    };
+
+    private static Question CreateQuestion(int order) => new()
+    {
+        Order = order,
+        Type = QuestionType.MultipleChoice,
+        Points = 10,
+        Answers = [CreateAnswer(1), CreateAnswer(2)]
+    };
+
+    private static Answer CreateAnswer(int order) => new()
+    {
+        Order = order
+    };
+}
