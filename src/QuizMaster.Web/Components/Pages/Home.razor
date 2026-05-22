@@ -1,0 +1,230 @@
+﻿@page "/"
+@using Microsoft.AspNetCore.Components
+@inject IQuizService QuizService
+
+<PageTitle>QuizMaster | Home</PageTitle>
+
+<section class="home-page">
+    <div class="hero-card">
+        <div>
+            <p class="eyebrow">Published quizzes</p>
+            <h1>Pick your next challenge</h1>
+            <p class="hero-copy">Browse ready-to-play quizzes across multiple categories and jump straight into the leaderboard race.</p>
+        </div>
+        <a class="primary-link" href="/quiz/edit">Create a new quiz</a>
+    </div>
+
+    <div class="filter-bar">
+        <span class="filter-label">Filter by category:</span>
+        <div class="filter-list">
+            <a class="filter-chip @(string.IsNullOrWhiteSpace(Category) ? "active" : null)" href="/">All</a>
+            @foreach (var category in categories)
+            {
+                <a class="filter-chip @(string.Equals(Category, category, StringComparison.OrdinalIgnoreCase) ? "active" : null)" href="@GetCategoryLink(category)">@category</a>
+            }
+        </div>
+    </div>
+
+    @if (quizzes.Count == 0)
+    {
+        <div class="empty-state">No published quizzes are available yet.</div>
+    }
+    else if (!FilteredQuizzes.Any())
+    {
+        <div class="empty-state">No quizzes matched the selected category.</div>
+    }
+    else
+    {
+        <div class="quiz-grid">
+            @foreach (var quiz in FilteredQuizzes)
+            {
+                <article class="quiz-card">
+                    <span class="category-badge">@quiz.Category</span>
+                    <h2>@quiz.Title</h2>
+                    <p>@quiz.Description</p>
+                    <div class="card-meta">
+                        <span>@quiz.Questions.Count question@(quiz.Questions.Count == 1 ? string.Empty : "s")</span>
+                        <a href="/quiz/@quiz.Id">View details</a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<style>
+    .home-page {
+        display: grid;
+        gap: 1.5rem;
+    }
+
+    .hero-card,
+    .quiz-card,
+    .empty-state,
+    .filter-bar {
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: 1.25rem;
+        box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+    }
+
+    .hero-card {
+        padding: 2rem;
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 1.5rem;
+    }
+
+    .eyebrow {
+        margin: 0 0 0.6rem;
+        color: #93c5fd;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+    .hero-card h1 {
+        margin: 0;
+        font-size: clamp(2rem, 4vw, 3rem);
+    }
+
+    .hero-copy {
+        max-width: 44rem;
+        margin: 0.75rem 0 0;
+        color: #cbd5e1;
+    }
+
+    .primary-link,
+    .quiz-card a {
+        color: #bfdbfe;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .primary-link {
+        padding: 0.9rem 1.2rem;
+        background: linear-gradient(135deg, #2563eb, #7c3aed);
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+
+    .filter-bar {
+        padding: 1rem 1.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .filter-label {
+        color: #cbd5e1;
+        font-weight: 600;
+    }
+
+    .filter-list {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .filter-chip {
+        padding: 0.55rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(30, 41, 59, 0.95);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        color: #cbd5e1;
+        text-decoration: none;
+    }
+
+    .filter-chip.active {
+        background: rgba(37, 99, 235, 0.22);
+        color: #fff;
+        border-color: rgba(96, 165, 250, 0.5);
+    }
+
+    .quiz-grid {
+        display: grid;
+        gap: 1.25rem;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    }
+
+    .quiz-card {
+        padding: 1.4rem;
+        display: grid;
+        gap: 1rem;
+    }
+
+    .quiz-card h2 {
+        margin: 0;
+    }
+
+    .quiz-card p {
+        margin: 0;
+        color: #cbd5e1;
+    }
+
+    .category-badge {
+        justify-self: start;
+        padding: 0.35rem 0.7rem;
+        border-radius: 999px;
+        background: rgba(96, 165, 250, 0.16);
+        color: #bfdbfe;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+    .card-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        color: #94a3b8;
+        font-size: 0.95rem;
+    }
+
+    .empty-state {
+        padding: 2rem;
+        text-align: center;
+        color: #cbd5e1;
+    }
+
+    @@media (max-width: 640px) {
+        .hero-card {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .card-meta {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+</style>
+
+@code {
+    [SupplyParameterFromQuery(Name = "category")]
+    public string? Category { get; set; }
+
+    private List<Quiz> quizzes = [];
+    private List<string> categories = [];
+
+    private IEnumerable<Quiz> FilteredQuizzes => string.IsNullOrWhiteSpace(Category)
+        ? quizzes
+        : quizzes.Where(quiz => string.Equals(quiz.Category, Category, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        quizzes = await QuizService.GetPublishedQuizzesAsync();
+        categories = quizzes
+            .Select(quiz => quiz.Category)
+            .Where(category => !string.IsNullOrWhiteSpace(category))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(category => category)
+            .ToList();
+    }
+
+    private static string GetCategoryLink(string category) => $"/?category={Uri.EscapeDataString(category)}";
+}

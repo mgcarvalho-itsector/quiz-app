@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/QuizMaster.Core/QuizMaster.Core.csproj" />
+    <Project Path="src/QuizMaster.Web/QuizMaster.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/QuizMaster.E2ETests/QuizMaster.E2ETests.csproj" />
+    <Project Path="tests/QuizMaster.UnitTests/QuizMaster.UnitTests.csproj" />
+  </Folder>
+</Solution>

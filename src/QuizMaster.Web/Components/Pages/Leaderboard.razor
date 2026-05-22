@@ -1,0 +1,177 @@
+@page "/quiz/{Id:int}/leaderboard"
+@inject IQuizService QuizService
+
+<PageTitle>QuizMaster | Leaderboard</PageTitle>
+
+@if (quiz is null)
+{
+    <section class="leaderboard-card">
+        <h1>Leaderboard unavailable</h1>
+        <p>The selected quiz could not be found.</p>
+        <a class="leaderboard-link" href="/">Back to home</a>
+    </section>
+}
+else
+{
+    <section class="leaderboard-page">
+        <div class="leaderboard-header">
+            <div>
+                <p class="leaderboard-eyebrow">Top 10 scores</p>
+                <h1>@quiz.Title</h1>
+            </div>
+            <a class="leaderboard-link" href="/quiz/@quiz.Id">Back to quiz</a>
+        </div>
+
+        <div class="leaderboard-card">
+            @if (scores.Count == 0)
+            {
+                <p class="leaderboard-empty">No scores have been recorded yet.</p>
+            }
+            else
+            {
+                <div class="leaderboard-table-wrapper">
+                    <table class="leaderboard-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Player Name</th>
+                                <th>Score</th>
+                                <th>Time Taken</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var index = 0; index < scores.Count; index++)
+                            {
+                                var score = scores[index];
+                                var rank = index + 1;
+
+                                <tr class="@GetRankClass(rank)">
+                                    <td>#@rank</td>
+                                    <td>@score.PlayerName</td>
+                                    <td>@score.Score</td>
+                                    <td>@score.TimeTaken s</td>
+                                    <td>@score.CompletedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<style>
+    .leaderboard-page {
+        display: grid;
+        gap: 1.5rem;
+    }
+
+    .leaderboard-header,
+    .leaderboard-card {
+        padding: 1.6rem;
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: 1.25rem;
+        box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+    }
+
+    .leaderboard-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .leaderboard-header h1 {
+        margin: 0.35rem 0 0;
+    }
+
+    .leaderboard-eyebrow {
+        margin: 0;
+        color: #93c5fd;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .leaderboard-link {
+        color: #bfdbfe;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .leaderboard-table-wrapper {
+        overflow-x: auto;
+    }
+
+    .leaderboard-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .leaderboard-table th,
+    .leaderboard-table td {
+        padding: 0.95rem 1rem;
+        text-align: left;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .leaderboard-table th {
+        color: #94a3b8;
+        font-size: 0.85rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .leaderboard-table tr.rank-1,
+    .leaderboard-table tr.rank-2,
+    .leaderboard-table tr.rank-3 {
+        font-weight: 700;
+    }
+
+    .leaderboard-table tr.rank-1 {
+        color: #fef08a;
+    }
+
+    .leaderboard-table tr.rank-2 {
+        color: #e2e8f0;
+    }
+
+    .leaderboard-table tr.rank-3 {
+        color: #fdba74;
+    }
+
+    .leaderboard-empty {
+        margin: 0;
+        color: #cbd5e1;
+    }
+</style>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Quiz? quiz;
+    private List<PlayerScore> scores = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        quiz = await QuizService.GetQuizByIdAsync(Id);
+        if (quiz is not null)
+        {
+            scores = await QuizService.GetLeaderboardAsync(Id, 10);
+        }
+    }
+
+    private static string GetRankClass(int rank) => rank switch
+    {
+        1 => "rank-1",
+        2 => "rank-2",
+        3 => "rank-3",
+        _ => string.Empty
+    };
+}
